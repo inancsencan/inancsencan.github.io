@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>little lying machines.</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <main class="phone" id="phone">
+      <div class="notch" aria-hidden="true"></div>
+      <div class="statusbar" aria-hidden="true">
+        <span class="clock">9:41</span><span>▴▴▴ ◒ ▰</span>
+      </div>
+      <section id="main-screen" class="screen home">
+        <div class="home-scroll">
+          <div id="mascots" aria-hidden="true"></div>
+          <h1>little lying<br />machines<span>.</span></h1>
+          <p class="tagline">They were friends before you arrived.</p>
+          <div class="setup">
+            <label
+              >Engine<select id="engine">
+                <option value="openrouter">OpenRouter</option>
+                <option value="ollama">Ollama</option>
+                <option value="webllm">WebLLM</option>
+              </select></label
+            ><label id="keyLabel"
+              >OpenRouter API key
+              <div class="key-wrap">
+                <input
+                  id="key"
+                  type="password"
+                  autocomplete="off"
+                  placeholder="Paste your API key"
+                /><button id="showKey" type="button" aria-label="Show API key">
+                  ◉
+                </button>
+              </div></label
+            ><label class="audio-toggle"
+              ><input id="homeMusic" type="checkbox" checked /> Music</label
+            >
+            <p id="engineNote">Your key is not saved.</p>
+          </div>
+          <button id="start" class="primary">▶ &nbsp; Start Game</button>
+          <details class="about">
+            <summary>ⓘ &nbsp; About the experiment</summary>
+            <p>
+              Little Lying Machines explores how a human intermediary can
+              influence simulated social relationships between language-model
+              characters. Replies alter persistent trust, anger and animated
+              expressions. Public group chats and observable private
+              backchannels create different social realities. All characters are
+              fictional humans represented by robot avatars.
+            </p>
+            <h2>Model engines</h2>
+            <p>
+              OpenRouter: <code>nvidia/nemotron-3.5-super-vl:free</code
+              ><br />Ollama: <code>gemma3:1b</code><br />WebLLM:
+              <code>Llama-3.2-1B-Instruct-q4f16_1-MLC</code>. Ollama needs a
+              local installation; WebLLM downloads a browser model.
+            </p>
+            <h2>Custom prompts</h2>
+            <details>
+              <summary>View prompt templates</summary>
+              <pre id="promptDisplay"></pre>
+            </details>
+            <h2>Experiment notes</h2>
+            <p id="reflection">
+              Testing notes pending: compare OpenRouter and Ollama or WebLLM,
+              then record your actual observations before submitting.
+            </p>
+            <small>IAT 806 · Lab 09</small>
+          </details>
+        </div>
+      </section>
+      <section id="game-screen" class="screen game" hidden>
+        <header class="game-top">
+          <h2>little lying machines<span>.</span></h2>
+          <div class="gear-wrap">
+            <button id="gear" aria-label="Settings" aria-expanded="false">
+              ⚙
+            </button>
+            <div id="settings" hidden>
+              <button id="reset">↻ &nbsp; Reset Friendships</button
+              ><button id="generateScenario">
+                ✧ &nbsp; Generate New Society</button
+              ><label class="audio-toggle"
+                ><input id="music" type="checkbox" checked /> Music</label
+              ><label class="audio-toggle"
+                ><input id="effects" type="checkbox" checked /> Sound
+                effects</label
+              ><button id="home">⌂ &nbsp; Back to Home</button>
+            </div>
+          </div>
+        </header>
+        <div
+          id="agents"
+          class="contacts"
+          aria-label="Private conversations"
+        ></div>
+        <nav class="channel-nav">
+          <button id="groupTab">
+            Group chat <span id="groupUnread"></span></button
+          ><button id="spyTab">Intercepted <span id="spyUnread"></span></button>
+        </nav>
+        <div id="pairs" hidden></div>
+        <div class="chat-header">
+          <div id="activeAvatar"></div>
+          <div>
+            <strong id="activeName"></strong><small id="activeState"></small>
+          </div>
+        </div>
+        <div id="log" role="log" aria-live="polite"></div>
+        <div id="typing" role="status"></div>
+        <form id="composer">
+          <input
+            id="message"
+            maxlength="500"
+            autocomplete="off"
+            placeholder="Message…"
+            aria-label="Message"
+          /><button id="send" aria-label="Send message">➤</button>
+        </form>
+      </section>
+      <p id="modelStatus" role="status"></p>
+      <div class="homebar" aria-hidden="true"></div>
+    </main>
+    <script src="openrouter.js"></script>
+    <script src="ollama.js"></script>
+    <script src="webllm.js"></script>
+    <script src="robot.js"></script>
+    <script src="scenario.js"></script>
+    <script src="audio.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>
