@@ -1,5 +1,5 @@
 // One browser model, shared by all agents. Each request carries its own context.
-const WEBLLM_MODEL = "Llama-3.2-1B-Instruct-q4f16_1-MLC";
+const WEBLLM_MODEL = "Llama-3.2-3B-Instruct-q4f16_1-MLC";
 let webEnginePromise;
 let webQueue = Promise.resolve();
 function webLLMChat(prompt) {
@@ -29,7 +29,7 @@ function webLLMChat(prompt) {
       status.textContent = "Browser model generating…";
       const result = await engine.chat.completions.create({
         messages: [{ role: "user", content: prompt }],
-        temperature: 0.7,
+        temperature: 0.4,
         max_tokens: 2048,
       });
       const content = result.choices[0].message.content;
