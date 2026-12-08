@@ -3,21 +3,48 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Lab 03 — Animation</title>
+    <title>Lab 10 — ARPG Prototype</title>
 
-    <!-- Three folders deep, so three levels up to the stylesheet -->
+    <!-- Main website stylesheet -->
     <link rel="stylesheet" href="../../../style.css" />
 
-    <!-- p5.js, version 2.3.3. Every sketch page needs this line. -->
+    <!-- Lab-specific layout adjustments -->
+    <style>
+      main {
+        width: 95%;
+        max-width: 1400px;
+        box-sizing: border-box;
+        margin: 0 auto;
+      }
+
+      #sketch-holder {
+        width: 100%;
+        display: flex;
+        justify-content: center;
+        overflow: hidden;
+        border-radius: 8px;
+        background: #202020;
+      }
+
+      #sketch-holder canvas {
+        display: block;
+        max-width: 100%;
+        height: auto !important;
+      }
+    </style>
+
+    <!-- p5.js -->
     <script src="https://cdn.jsdelivr.net/npm/p5@2.3.3/lib/p5.min.js"></script>
 
-    <!-- p5.sound, the sound add-on. Must come after p5.js and before sketch.js. -->
+    <!-- p5.sound -->
     <script src="https://cdn.jsdelivr.net/npm/p5.sound@0.4.1/dist/p5.sound.min.js"></script>
 
-    <!-- Your code. Keep this line last. -->
+    <!-- Game code -->
     <script src="personalities.js"></script>
+    <script src="player.js"></script>
     <script src="sketch.js"></script>
   </head>
+
   <body>
     <header>
       <a class="site-name" href="../../../index.html">Inanc</a>
@@ -30,14 +57,36 @@
     <main>
       <a class="back" href="../index.html">&larr; IAT 806</a>
 
-      <h1>Lab 03 — Animation</h1>
-      <p class="tagline">Creating smooth pixelart animations with p5.js.</p>
+      <h1>Lab 10 — ARPG Prototype</h1>
 
-      <!-- The canvas p5 creates gets placed right here. -->
+      <p class="tagline">
+        A top-down action RPG exploring state-based enemy AI, interchangeable
+        targets, and specialized enemy behaviours.
+      </p>
+
+      <!-- Game canvas -->
       <div id="sketch-holder"></div>
 
+      <h2>Controls</h2>
+      <p>Controls will be added during development.</p>
+
       <h2>Notes</h2>
-      <p>notes here</p>
+      <p>
+        This project explores designing for change through a modular game
+        architecture. Enemy states, targets, and personalities are separated to
+        allow new behaviours and enemy types to be introduced without
+        restructuring the entire system.
+      </p>
+
+      <p>
+        <a
+          href="https://github.com/inancsencan/inancsencan.github.io/tree/main/projects/iat-806/lab-10"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          View source code on GitHub &rarr;
+        </a>
+      </p>
     </main>
 
     <footer>

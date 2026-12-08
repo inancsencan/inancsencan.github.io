@@ -21,10 +21,15 @@ const STATES = {
 
 let creatures = [];
 let enemy;
+// define player
+let player;
 
 function setup() {
-  let canvas = createCanvas(600, 400);
+  let canvas = createCanvas(1200, 800);
   canvas.parent("sketch-holder"); // put the canvas inside <div id="sketch-holder">
+
+  // add player
+  player = new Player(width / 12, height / 8);
 
   enemy = new Ball();
   for (let i = 0; i < 20; i++) {
@@ -35,25 +40,28 @@ function setup() {
 }
 
 function draw() {
-  background(240);
+  background(35);
 
-  // what do the creatures react to? Pick one:
-  let target = { x: mouseX, y: mouseY }; // the mouse
-  // let target = { x: enemy.x, y: enemy.y }; // the red ball
+  // Update the player
+  player.update();
 
+  // Enemy target
+  let target = { x: mouseX, y: mouseY };
+
+  // Update and display enemies
   for (let c of creatures) {
     c.update(target);
     c.show(target);
   }
 
-  // the red ball. Uncomment to see it.
-  // enemy.move();
-  // enemy.show();
+  // Display the player
+  player.show();
 
+  // Controls
   noStroke();
-  fill(0);
+  fill(255);
   textSize(12);
-  text("move the mouse near them · click to scare them", 10, 20);
+  text("WASD: Move | Mouse: Aim", 10, 20);
 }
 
 function mousePressed() {
