@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#111111" />
+    <title>NeuralField — p5.js Volume Study</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="prototype.css" />
+    <script src="https://cdn.jsdelivr.net/npm/p5@1.11.3/lib/p5.min.js"></script>
+    <script src="prototype.js" defer></script>
+  </head>
+  <body>
+    <main id="app">
+      <div id="canvas-host" aria-label="Hacimsel akış alanı"></div>
+      <button id="ui-toggle" class="ui-toggle" type="button" aria-pressed="false">
+        HIDE INTERFACE <span>H</span>
+      </button>
+      <header class="masthead">
+        <div class="brand">
+          <span class="brand-mark"></span> NEURALFIELD
+          <span class="slash">/</span> IAT 806
+        </div>
+        <div class="edition">FORM STUDY 01 <span>·</span> P5.JS</div>
+      </header>
+      <section class="intro">
+        <p class="eyebrow">COMPUTATIONAL MEMORY STUDY</p>
+        <h1>A field under<br /><i>influence.</i></h1>
+        <p class="description">
+          A living field of model signals. As corruption grows, its structure
+          begins to bend.
+        </p>
+        <div class="status">
+          <span class="status-dot"></span
+          ><span id="status-label">FIELD STABLE</span
+          ><span class="status-divider"></span
+          ><span id="status-value">00%</span>
+        </div>
+      </section>
+      <aside class="controls" aria-label="Prototype controls">
+        <div class="controls-heading">
+          <span>FIELD PARAMETERS</span><span class="live-dot"></span>
+        </div>
+        <div class="control-row">
+          <label for="pace">Conversation pace</label
+          ><span class="value" id="pace-value">01.0×</span>
+        </div>
+        <input
+          id="pace"
+          type="range"
+          min="0.15"
+          max="2.5"
+          step="0.05"
+          value="1"
+        />
+        <div class="control-row corruption-row">
+          <label for="corruption">Corruption · preview</label
+          ><span class="value warm" id="corruption-value">00%</span>
+        </div>
+        <input
+          id="corruption"
+          type="range"
+          min="0"
+          max="100"
+          step="1"
+          value="0"
+        />
+        <div class="control-actions">
+          <button id="auto-toggle" class="toggle-button active" type="button">
+            <span class="toggle-knob"></span> AUTO CORRUPTION</button
+          ><button
+            id="reset"
+            class="reset-button"
+            type="button"
+            aria-label="Reset field"
+          >
+            ↺
+          </button>
+        </div>
+        <p class="control-note">
+          Preview control is temporary. Auto mode simulates a conversation over
+          time.
+        </p>
+        <div class="legend">
+          <span><i class="legend-swatch cool"></i>INTACT FIELD</span
+          ><span><i class="legend-swatch warm-swatch"></i>ALTERED</span>
+        </div>
+      </aside>
+      <footer class="footer">
+        <span
+          >3D FLOW VOLUME <span class="footer-dot">·</span> SHADOW STUDY</span
+        ><span
+          ><span id="fps-counter">0 FPS</span>
+          <span id="frame-counter">FRAME 0000</span></span
+        >
+      </footer>
+      <div id="loading">BUILDING FIELD<span>···</span></div>
+    </main>
+  </body>
+</html>
