@@ -1,60 +1,121 @@
-// IAT 806 · Lab 10 starter · personalities.js
-// ------------------------------------------------------------
-// Everything that makes brave and timid creatures DIFFERENT
-// lives in this file. The Creature class doesn't know which
-// personality it has. It just asks it: "how do I chase?"
-//
-// To add a new personality you only touch THIS file:
-//   1. write a class that extends Personality
-//   2. add it to the list in randomPersonality()
-//
-// index.html loads this file BEFORE sketch.js.
-// ------------------------------------------------------------
+// IAT 806 · Lab 10
+// Enemy classes and their specialized behaviours
 
-// what every personality has: a colour, a chase() and a flee()
+// PERSONALITY: Shared attributes and behaviours of all enemy types.
 class Personality {
-  constructor(color, fleeSpeed) {
-    this.color = color;
-    this.fleeSpeed = fleeSpeed;
+  constructor(stats) {
+    this.name = stats.name;
+    this.color = stats.color;
+    this.size = stats.size;
+
+    this.maxHealth = stats.maxHealth;
+
+    this.moveSpeed = stats.moveSpeed;
+    this.fleeSpeed = stats.fleeSpeed;
+
+    this.detectionRange = stats.detectionRange;
+    this.attackRange = stats.attackRange;
+    this.attackDamage = stats.attackDamage;
+    this.attackCooldown = stats.attackCooldown;
   }
 
-  // every personality writes its own chase()
-  chase(creature, target) {}
+  // Shared movement toward the target
+  chase(creature, target) {
+    let angle = atan2(target.y - creature.y, target.x - creature.x);
 
-  // run straight away from the target.
-  // A personality can use this one, or write its own flee().
+    let d = dist(creature.x, creature.y, target.x, target.y);
+
+    if (d > this.attackRange) {
+      let step = min(this.moveSpeed, d - this.attackRange);
+
+      creature.x += cos(angle) * step;
+      creature.y += sin(angle) * step;
+    }
+  }
+
+  // Shared movement away from the target
   flee(creature, target) {
     let angle = atan2(creature.y - target.y, creature.x - target.x);
+
     creature.x += cos(angle) * this.fleeSpeed;
     creature.y += sin(angle) * this.fleeSpeed;
   }
+
+  // PERSONALITY: All enemy types share a basic attack.
+  // Specialized classes can override this behaviour later.
+  attack(creature, target) {
+    target.takeDamage(this.attackDamage);
+  }
 }
 
-class Brave extends Personality {
+// PERSONALITY: Close-range enemy with high health.
+class Melee extends Personality {
   constructor() {
-    super([255, 200, 0], 2); // yellow, flees slowly
-  }
-
-  // comes at you fast
-  chase(creature, target) {
-    creature.x = lerp(creature.x, target.x, 0.05);
-    creature.y = lerp(creature.y, target.y, 0.05);
+    super({
+      name: "Melee",
+      color: [239, 68, 68],
+      size: 44,
+      maxHealth: 100,
+      moveSpeed: 2.5,
+      fleeSpeed: 3,
+      detectionRange: 220,
+      attackRange: 45,
+      attackDamage: 15,
+      attackCooldown: 1000,
+    });
   }
 }
 
-class Timid extends Personality {
+// PERSONALITY: Mobile enemy that maintains its distance.
+class Ranged extends Personality {
   constructor() {
-    super([140, 190, 255], 5); // blue, flees fast
+    super({
+      name: "Ranged",
+      color: [234, 179, 8],
+      size: 28,
+      maxHealth: 60,
+      moveSpeed: 2,
+      fleeSpeed: 4,
+      detectionRange: 260,
+      attackRange: 180,
+      attackDamage: 10,
+      attackCooldown: 1500,
+    });
   }
 
-  // comes at you slowly
+  // Move away if the target gets too close.
   chase(creature, target) {
-    creature.x = lerp(creature.x, target.x, 0.015);
-    creature.y = lerp(creature.y, target.y, 0.015);
+    let d = dist(creature.x, creature.y, target.x, target.y);
+
+    if (d < 100) {
+      this.flee(creature, target);
+    } else {
+      super.chase(creature, target);
+    }
   }
 }
 
-// the only place that lists every personality
+// PERSONALITY: Slow enemy with powerful magic attacks.
+class Caster extends Personality {
+  constructor() {
+    super({
+      name: "Caster",
+      color: [168, 85, 247],
+      size: 36,
+      maxHealth: 40,
+      moveSpeed: 1.4,
+      fleeSpeed: 2.5,
+      detectionRange: 300,
+      attackRange: 150,
+      attackDamage: 20,
+      attackCooldown: 2000,
+    });
+  }
+
+  // Special casting behaviour will be added later.
+}
+
+// Randomly select an enemy class.
 function randomPersonality() {
-  return random([new Brave(), new Timid()]);
+  return random([new Melee(), new Ranged(), new Caster()]);
 }
