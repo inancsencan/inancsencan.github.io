@@ -1,4 +1,6 @@
+// TARGET / PLAYER: Entire file is new; the original starter did not have a Player class.
 class Player {
+  // PLAYER: Initialize position, movement, health, attack settings and respawn timers.
   constructor(x, y) {
     // Position and movement
     this.x = x;
@@ -18,6 +20,7 @@ class Player {
     this.invulnerableUntil = 0;
   }
 
+  // PLAYER STATE: Handle death, timed respawn, movement and base healing.
   update() {
     if (this.health <= 0) {
       if (millis() >= this.respawnTime) {
@@ -36,6 +39,7 @@ class Player {
     }
   }
 
+  // INPUT: Normalize WASD movement and keep the player within the arena.
   move() {
     // Movement direction
     let direction = createVector(0, 0);
@@ -58,6 +62,7 @@ class Player {
     this.y = constrain(this.y, this.size / 2, height - this.size / 2);
   }
 
+  // COMBAT: Fire toward supplied game coordinates if the player is alive and off cooldown.
   attack(aimX = mouseX, aimY = mouseY) {
     if (
       this.health <= 0 ||
@@ -77,6 +82,7 @@ class Player {
     this.lastAttackAngle = angle;
   }
 
+  // RENDERING: Draw the player, aim indicator or death countdown.
   show() {
     push();
     if (this.health <= 0) {
@@ -112,6 +118,7 @@ class Player {
       this.x + (cos(angle) * this.size) / 2,
       this.y + (sin(angle) * this.size) / 2,
     );
+    // COMBAT FEEDBACK: Show the muzzle flash at the last shot angle.
     // Brief muzzle flash confirms that an attack was fired.
     if (millis() - this.lastAttackTime < 140) {
       let a = this.lastAttackAngle;
@@ -123,12 +130,14 @@ class Player {
         18,
       );
     }
+    // PLAYER STATE: Indicate temporary respawn protection.
     if (millis() < this.invulnerableUntil) {
       noFill();
       stroke(100, 220, 255);
       circle(this.x, this.y, this.size + 12);
     }
     this.showHealthBar();
+    // COMBAT UI: Display attack cooldown progress.
     // Attack readiness bar: fills as the cooldown expires.
     let ready = constrain(
       (millis() - this.lastAttackTime) / this.attackCooldown,
@@ -143,6 +152,7 @@ class Player {
     pop();
   }
 
+  // COMBAT: Reject damage while protected, clamp health and schedule respawn at zero health.
   takeDamage(amount) {
     if (this.health <= 0 || millis() < this.invulnerableUntil || isInBase(this))
       return;
@@ -153,6 +163,7 @@ class Player {
     }
   }
 
+  // COMBAT UI: Display the player’s remaining health.
   showHealthBar() {
     let barWidth = 50;
     let barHeight = 6;

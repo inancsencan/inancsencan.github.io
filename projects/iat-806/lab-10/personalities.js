@@ -1,6 +1,8 @@
+// Original Brave and Timid classes were replaced by RPG enemy types.
 // IAT 806 · Lab 10
 // Enemy classes and their specialized behaviours
 
+// modified-personality: Extend the original parent class with a stats object for combat, size, and movement.
 // PERSONALITY: Shared attributes and behaviours of all enemy types.
 class Personality {
   constructor(stats) {
@@ -19,6 +21,7 @@ class Personality {
     this.attackCooldown = stats.attackCooldown;
   }
 
+  // modified-personality: Use constant-speed pursuit that stops at the class attack range.
   // Shared movement toward the target
   chase(creature, target) {
     let angle = atan2(target.y - creature.y, target.x - creature.x);
@@ -33,6 +36,7 @@ class Personality {
     }
   }
 
+  // Retained the starter flee algorithm; only formatting differs.
   // Shared movement away from the target
   flee(creature, target) {
     let angle = atan2(creature.y - target.y, creature.x - target.x);
@@ -41,6 +45,7 @@ class Personality {
     creature.y += sin(angle) * this.fleeSpeed;
   }
 
+  // Share direct damage across subclasses through inheritance.
   // PERSONALITY: All enemy types share a basic attack.
   // Specialized classes can override this behaviour later.
   attack(creature, target) {
@@ -48,6 +53,7 @@ class Personality {
   }
 }
 
+// Melee replaces Brave with close-range combat statistics.
 // PERSONALITY: Close-range enemy with high health.
 class Melee extends Personality {
   constructor() {
@@ -66,6 +72,7 @@ class Melee extends Personality {
   }
 }
 
+// Ranged replaces Timid with long-range combat statistics.
 // PERSONALITY: Mobile enemy that maintains its distance.
 class Ranged extends Personality {
   constructor() {
@@ -83,6 +90,7 @@ class Ranged extends Personality {
     });
   }
 
+  // Override chasing to retreat when the target gets too close.
   // Move away if the target gets too close.
   chase(creature, target) {
     let d = dist(creature.x, creature.y, target.x, target.y);
@@ -95,6 +103,7 @@ class Ranged extends Personality {
   }
 }
 
+// Caster adds a third class with its own statistics; special casting is not implemented yet.
 // PERSONALITY: Slow enemy with powerful magic attacks.
 class Caster extends Personality {
   constructor() {
@@ -115,6 +124,7 @@ class Caster extends Personality {
   // Special casting behaviour will be added later.
 }
 
+// Register the three RPG enemy types instead of Brave and Timid.
 // Randomly select an enemy class.
 function randomPersonality() {
   return random([new Melee(), new Ranged(), new Caster()]);
