@@ -328,6 +328,9 @@ input[type="range"]::-moz-range-thumb {
   padding: 0 5px;
   color: #766f65;
 }
+#growth-counter {
+  margin-left: 12px;
+}
 #loading {
   position: fixed;
   z-index: 5;

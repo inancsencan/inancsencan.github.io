@@ -1,545 +1,347 @@
-/* NeuralField p5.js volume study. Dense ray-integrated strokes create a continuous volume, not particles. */
-const NeuralFieldStudy = (() => {
-  const state = {
-    corruption: 0,
-    auto: true,
-    pace: 1,
-    elapsed: 0,
-    frame: 0,
-    seed: 0,
-    rebuildField: true,
-    buildIndex: 0,
-    fieldSeeds: [],
-    fieldTransform: 0,
-    fieldContext: null,
-    fieldImage: null,
-    backImage: null,
-    backContext: null,
-    fpsWindowStart: 0,
-    fpsFrames: 0,
-    nextRebuildAt: 0,
-    transitionStartedAt: 0,
-    transitionDuration: 5000,
-    stateIndex: 0,
-    transitionImage: null,
-    transitionContext: null,
-    strands: [],
-    strandCount: 220,
-    targetBuildAt: 0,
-  };
-  const settings = {
-    steps: 64,
-    layers: 30,
-    noiseScale: 2.2,
-    lightAngle: -0.72,
-    cameraTilt: -0.12,
-    cameraYaw: 0.34,
-  };
-  const clamp01 = (x) => Math.max(0, Math.min(1, x));
-  const smooth = (a, b, x) => {
-    const t = clamp01((x - a) / (b - a));
-    return t * t * (3 - 2 * t);
-  };
-  const palette = {
-    bg: [17, 17, 16],
-    cool: [184, 199, 196],
-    pale: [229, 219, 199],
-    warm: [202, 91, 61],
-    deep: [37, 30, 28],
-  };
-  function setup() {
-    createCanvas(windowWidth, windowHeight);
-    document
-      .getElementById("canvas-host")
-      .appendChild(document.querySelector("canvas"));
-    pixelDensity(Math.min(window.devicePixelRatio || 1, 1.5));
-    state.fieldTransform = Math.min(windowWidth * 0.36, windowHeight * 0.68);
-    state.fieldImage = document.createElement("canvas");
-    state.fieldImage.width = Math.ceil(
-      windowWidth * Math.min(devicePixelRatio || 1, 1.5),
-    );
-    state.fieldImage.height = Math.ceil(
-      windowHeight * Math.min(devicePixelRatio || 1, 1.5),
-    );
-    state.fieldContext = state.fieldImage.getContext("2d");
-    state.fieldContext.scale(
-      state.fieldImage.width / windowWidth,
-      state.fieldImage.height / windowHeight,
-    );
-    state.backImage = document.createElement("canvas");
-    state.backImage.width = state.fieldImage.width;
-    state.backImage.height = state.fieldImage.height;
-    state.backContext = state.backImage.getContext("2d");
-    state.backContext.scale(
-      state.backImage.width / windowWidth,
-      state.backImage.height / windowHeight,
-    );
-    state.transitionImage = document.createElement("canvas");
-    state.transitionImage.width = state.fieldImage.width;
-    state.transitionImage.height = state.fieldImage.height;
-    state.transitionContext = state.transitionImage.getContext("2d");
-    state.transitionContext.scale(
-      state.transitionImage.width / windowWidth,
-      state.transitionImage.height / windowHeight,
-    );
-    noStroke();
-    document.getElementById("loading").style.opacity = "0";
-    setTimeout(() => document.getElementById("loading")?.remove(), 800);
-    bindControls();
-    state.strands = createStrands();
-    beginTargetBuild();
+import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.174.0/build/three.module.js";
+
+const host = document.getElementById("canvas-host");
+const renderer = new THREE.WebGLRenderer({ antialias: false, alpha: false, powerPreference: "high-performance" });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.25));
+renderer.shadowMap.enabled = false;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.15;
+host.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x171716);
+const camera = new THREE.PerspectiveCamera(
+  38,
+  innerWidth / innerHeight,
+  0.1,
+  100,
+);
+camera.position.set(0, 0, 7.8);
+const ambient = new THREE.HemisphereLight(0xe9e2d5, 0x39312d, 1.5);
+scene.add(ambient);
+const key = new THREE.DirectionalLight(0xffedd4, 4.1);
+key.position.set(-3.4, 5.5, 5.5);
+key.castShadow = false;
+key.shadow.mapSize.set(512, 512);
+key.shadow.camera.left = -5;
+key.shadow.camera.right = 5;
+key.shadow.camera.top = 4;
+key.shadow.camera.bottom = -4;
+key.shadow.bias = -0.00025;
+key.shadow.normalBias = 0.025;
+key.shadow.radius = 7;
+key.shadow.blurSamples = 4;
+scene.add(key);
+const fillLight = new THREE.DirectionalLight(0xcbd8e3, 0.75);
+fillLight.position.set(4, 1.5, 2);
+scene.add(fillLight);
+
+const fibers = [];
+let growthUniform;
+let fieldMesh;
+const fiberCount = 200;
+const radius = 0.009;
+const tubeRadialSegments = 3;
+const pathSteps = 270;
+const tubeLengthSegments = 216;
+const growthDuration = 12;
+const lineRepulsion = 0;
+const vortexScale = 3.2;
+const colors = [0xb7c4c7, 0xe2d9c7, 0xc65339];
+const state = {
+  elapsed: 0,
+  corruption: 0,
+  pace: 1,
+  auto: false,
+  frame: 0,
+  lastBuild: 0,
+};
+const smooth = (a, b, x) => {
+  const t = THREE.MathUtils.clamp((x - a) / (b - a), 0, 1);
+  return t * t * (3 - 2 * t);
+};
+const vortices = [
+  { x: -1.3, y: -0.12, strength: 2.8 * vortexScale, depth: -0.48, radius: 0.92 },
+  { x: 0.05, y: 0.48, strength: -2.6 * vortexScale, depth: 0.42, radius: 0.92 },
+  { x: 1.35, y: -0.18, strength: 2.4 * vortexScale, depth: -0.28, radius: 0.92 },
+];
+function heightField(x, y) {
+  const base = 0.16 * Math.sin(x * 0.42 + y * 0.5);
+  const influences = vortices.map((vortex) => {
+    const dx = x - vortex.x;
+    const dy = y - vortex.y;
+    return Math.exp(-(dx * dx + dy * dy) / (2 * vortex.radius * vortex.radius));
+  });
+  const amplitudes = vortices.map(
+    (vortex) => vortex.depth * Math.abs(vortex.strength) * 0.27,
+  );
+  let height = base;
+  for (let i = 0; i < vortices.length; i++) {
+    height += amplitudes[i] * influences[i];
   }
-  function bindControls() {
-    const uiToggle = document.getElementById("ui-toggle");
-    const setInterfaceHidden = (hidden) => {
-      document.body.classList.toggle("interface-hidden", hidden);
-      uiToggle.setAttribute("aria-pressed", String(hidden));
-      uiToggle.innerHTML = hidden
-        ? 'SHOW INTERFACE <span>H</span>'
-        : 'HIDE INTERFACE <span>H</span>';
-    };
-    uiToggle.addEventListener("click", () => {
-      setInterfaceHidden(!document.body.classList.contains("interface-hidden"));
-    });
-    document.addEventListener("keydown", (event) => {
-      if (event.key.toLowerCase() !== "h" || event.repeat) return;
-      if (event.target instanceof HTMLElement &&
-          (event.target.isContentEditable || /INPUT|TEXTAREA|SELECT|BUTTON/.test(event.target.tagName))) return;
-      setInterfaceHidden(!document.body.classList.contains("interface-hidden"));
-    });
-    const corruption = document.getElementById("corruption");
-    corruption.value = "0";
-    state.corruption = 0;
-    const pace = document.getElementById("pace");
-    const auto = document.getElementById("auto-toggle");
-    corruption.addEventListener("input", () => {
-      state.corruption = Number(corruption.value) / 100;
-      updateReadout();
-    });
-    pace.addEventListener("input", () => {
-      state.pace = Number(pace.value);
-      document.getElementById("pace-value").textContent =
-        `${state.pace.toFixed(1).padStart(4, "0")}×`;
-    });
-    auto.addEventListener("click", () => {
-      state.auto = !state.auto;
-      auto.classList.toggle("active", state.auto);
-      auto.setAttribute("aria-pressed", String(state.auto));
-    });
-    document.getElementById("reset").addEventListener("click", () => {
-      state.elapsed = 0;
-      state.corruption = 0;
-      corruption.value = 0;
-      state.seed += 1;
-      state.strands = createStrands();
-      clearTrailCache();
-      beginTargetBuild();
-      updateReadout();
-    });
-  }
-  function createStrands() {
-    return Array.from({ length: state.strandCount }, (_, i) => {
-      const group = i % 4;
-      const groupIndex = Math.floor(i / 4);
-      const groupCount = Math.ceil(state.strandCount / 4);
-      const lane = groupIndex / (groupCount - 1);
-      const origins = [-0.78, -0.4, 0.05, 0.42];
-      const x = origins[group] + 0.045 * Math.sin(groupIndex * 0.53 + group);
-      const stagger = group * 0.13;
-      const y = -0.5 + (((lane + stagger) % 1) * 1.0) + 0.025 * Math.sin(groupIndex * 0.31);
-      const z = (((i * 7) % 17) / 16 - 0.5) * 0.82;
-      const points = [{ x, y, z }];
-      return { points, head: { x, y, z }, lane, direction: 1, age: 0, done: false, rendered: 0 };
-    });
-  }
-  function beginTargetBuild() {
-    state.rebuildField = true;
-    state.buildIndex = 0;
-  }
-  function clearTrailCache() {
-    state.fieldContext?.clearRect(0, 0, width, height);
-    for (const strand of state.strands) strand.rendered = 0;
-  }
-  function updateReadout() {
-    const percent = Math.round(state.corruption * 100)
-      .toString()
-      .padStart(2, "0");
-    document.getElementById("corruption-value").textContent = `${percent}%`;
-    document.getElementById("status-value").textContent = `${percent}%`;
-    const label =
-      state.corruption < 0.18
-        ? "FIELD STABLE"
-        : state.corruption < 0.55
-          ? "FIELD DRIFTING"
-          : state.corruption < 0.82
-            ? "FIELD CORRUPTED"
-            : "FIELD UNRAVELING";
-    document.getElementById("status-label").textContent = label;
-    const slider = document.getElementById("corruption");
-    slider.style.background = `linear-gradient(90deg,#ce846c 0%,#ce846c ${percent}%,#555149 ${percent}%,#555149 100%)`;
-  }
-  function draw() {
-    const dt = Math.min(deltaTime / 1000, 0.05);
-    if (state.auto && frameCount % 8 === 0)
-      state.corruption = clamp01(
-        state.corruption + (dt * state.pace * 8) / 110,
-      );
-    if (state.auto)
-      document.getElementById("corruption").value = Math.round(
-        state.corruption * 100,
-      );
-    updateReadout();
-    state.elapsed += dt;
-    state.frame++;
-    document.getElementById("frame-counter").textContent =
-      `FRAME ${String(state.frame).padStart(4, "0")}`;
-    state.fpsFrames++;
-    if (millis() - state.fpsWindowStart >= 500) {
-      const fps = Math.round(
-        (state.fpsFrames * 1000) / Math.max(1, millis() - state.fpsWindowStart),
-      );
-      document.getElementById("fps-counter").textContent = `${fps} FPS`;
-      state.fpsFrames = 0;
-      state.fpsWindowStart = millis();
-    }
-    if (state.rebuildField) buildTargetBatch(1);
-    if (state.strands.length) advanceStrands(dt);
-    drawStrands();
-    background(...palette.bg);
-    if (state.fieldImage) {
-      drawingContext.drawImage(state.fieldImage, 0, 0, width, height);
-      drawFieldBoundary();
+  // Overlapping vortex footprints interact: like-signed cores reinforce a ridge,
+  // while opposite-signed cores deepen the saddle between them.
+  for (let i = 0; i < vortices.length; i++) {
+    for (let j = i + 1; j < vortices.length; j++) {
+      const sign = Math.sign(amplitudes[i] * amplitudes[j]);
+      const pairAmplitude = Math.sqrt(Math.abs(amplitudes[i] * amplitudes[j]));
+      height += sign * pairAmplitude * influences[i] * influences[j] * 0.2;
     }
   }
-  function beginFieldBuild() {
-    state.rebuildField = true;
-    state.buildIndex = 0;
-    state.fieldSeeds = [];
-    state.transitionContext.clearRect(0, 0, width, height);
+  // Soft saturation preserves smooth slopes while allowing a much deeper relief.
+  return 1.9 * Math.tanh(height / 1.9);
+}
+function sampleFlow(point, lane, edge) {
+  const velocity = new THREE.Vector3(
+    edge === 1 ? -1.12 : 1.12,
+    0.06 * Math.sin(point.x * 1.25 + lane * 4.5),
+    0,
+  );
+  for (const vortex of vortices) {
+    // Keep vortex centers anchored in XY; depth is steered by an explicit
+    // smooth profile around each core instead of shifting the vortex itself.
+    const dx = point.x - vortex.x;
+    const dy = point.y - vortex.y;
+    const envelope = Math.exp(-(dx * dx + dy * dy) * 1.25);
+    velocity.x += -dy * vortex.strength * envelope * 1.18;
+    velocity.y += dx * vortex.strength * envelope * 1.18;
+    // Add a weaker inward component so streamlines spiral toward the core
+    // instead of orbiting at a fixed radius and leaving an empty eye.
+    const inward = Math.abs(vortex.strength) * envelope * 0.22;
+    velocity.x -= dx * inward;
+    velocity.y -= dy * inward;
   }
-  function buildTargetBatch(batchSize) {
-    const total = state.strandCount;
-    for (let n=0; n<batchSize && state.buildIndex<total; n++,state.buildIndex++) {
-      const strand=state.strands[state.buildIndex];
-      if(strand) strand.turn = state.stateIndex + Math.round(state.corruption*8);
-    }
-    if(state.buildIndex>=total){state.rebuildField=false;state.stateIndex++;}
-  }
-  function advanceStrands(dt) {
-    for (let s=0;s<state.strands.length;s++) {
-      const strand=state.strands[s], head=strand.head;
-      if (strand.done) continue;
-      const c=state.corruption, x=head.x, y=head.y, t=state.elapsed;
-      let vx=.31, vy=.018*Math.sin(y*3.1);
-      const vortices=[[-.5,-.18,1.25],[-.02,.14,-1.15],[.48,-.05,.95]];
-      for(const [cx,cy,strength] of vortices){
-        const dx=x-cx, dy=y-cy;
-        const influence=Math.exp(-(dx*dx+dy*dy)*9)*strength;
-        vx+=-dy*influence*2.6;
-        vy+= dx*influence*2.6;
-      }
-      const phase=t*.2;
-      vx+=c*(.12*Math.sin(x*7-y*4+phase)+.07*Math.sin(y*13+x*5-phase*.7));
-      vy+=c*(.2*Math.sin(y*7+x*4-phase)+.12*Math.cos(x*12-y*6+phase*.8));
-      vx+=.018*Math.sin(y*2.4+t*.12+strand.lane*2);
-      vy+=.014*Math.sin(x*2.1-t*.1+strand.lane*2);
-      const speed=Math.hypot(vx,vy)||1;
-      const travel=.075*dt;
-      head.x+=(vx/speed)*travel; head.y+=(vy/speed)*travel;
-      head.z+=(Math.sin(state.elapsed*.5+s*.08)*(.012+c*.018))*dt;
-      if(head.x>1.02) strand.done=true;
-      if(strand.age>0.07){
-        strand.points.push({...head}); strand.age=0;
-      }
-      strand.age+=dt;
-    }
-  }
-  function drawStrands() {
-    const ctx = state.fieldContext;
-    if (!ctx) return;
-    const scale = Math.min(width * 0.36, height * 0.68);
-    // Match stroke weight to the normalized field size so the same artwork
-    // keeps a similar visual density across small and large viewports.
-    const strokeScale = Math.max(0.5, Math.min(1.65, scale / 600));
-    const lineColor = (strand, point, shadeScale=1) => {
-      const lane = strand.lane;
-      const lowT = smooth(0, 0.62, lane), highT = smooth(0.52, 1, lane);
-      const depth = clamp01((point.z + 0.8) / 1.6);
-      const shade = (0.52 + depth * 0.43) * shadeScale;
-      const base = [0,1,2].map((channel) => lane < 0.62
-        ? lerp(palette.warm[channel], palette.pale[channel], lowT)
-        : lerp(palette.pale[channel], palette.cool[channel], highT));
-      return base.map((value, channel) => Math.round(
-        lerp(value, palette.warm[channel], state.corruption * 0.16) * shade,
-      )).join(",");
-    };
-    const segment = (a, b, color, alpha, lineWidth, offset) => {
-      const ax=(a.x+a.z*.24)*scale+width*.53+offset;
-      const ay=(a.y-a.z*.2)*scale+height*.53+offset;
-      const bx=(b.x+b.z*.24)*scale+width*.53+offset;
-      const by=(b.y-b.z*.2)*scale+height*.53+offset;
-      ctx.beginPath(); ctx.moveTo(ax,ay); ctx.lineTo(bx,by);
-      ctx.strokeStyle=`rgba(${color},${alpha})`; ctx.lineWidth=lineWidth;
-      ctx.lineCap="round"; ctx.stroke();
-    };
-    for (const strand of state.strands) {
-      const points=strand.points;
-      for(let j=Math.max(0,strand.rendered-1);j<points.length-1;j++){
-        const a=points[j], b=points[j+1], color=lineColor(strand,b);
-        segment(a,b,"8,7,7",.24,3.8*strokeScale,2.7*strokeScale);
-        segment(a,b,`${palette.deep[0]},${palette.deep[1]},${palette.deep[2]}`,.68,2.0*strokeScale,1.0*strokeScale);
-        segment(a,b,color,.93,1.25*strokeScale,0);
-        segment(a,b,"244,232,211",.24,.42*strokeScale,-.45*strokeScale);
-      }
-      strand.rendered=points.length;
-    }
-  }
-  function drawFieldBoundary() {
-    const ctx=drawingContext;
-    const scale=Math.min(width*.36,height*.68);
-    ctx.save();
-    const borderScale=Math.max(.65,Math.min(1.6,scale/600));
-    ctx.strokeStyle="rgba(210,190,155,.48)"; ctx.lineWidth=borderScale;
-    ctx.setLineDash([7*borderScale,6*borderScale]);
-    ctx.strokeRect(width*.53-scale*.82,height*.53-scale*.57,scale*1.64,scale*1.14);
-    ctx.restore();
-  }
-  function buildFieldBatch(batchSize) {
-    const columns = 38,
-      rows = 22,
-      depthLayers = 10;
-    const total = columns * rows * depthLayers;
-    for (
-      let n = 0;
-      n < batchSize && state.buildIndex < total;
-      n++, state.buildIndex++
-    ) {
-      const i = state.buildIndex,
-        ix = i % columns,
-        iy = Math.floor(i / columns) % rows,
-        iz = Math.floor(i / (columns * rows));
-      const x = (ix / (columns - 1) - 0.5) * 1.92,
-        y = (iy / (rows - 1) - 0.5) * 1.14,
-        z = (iz / (depthLayers - 1) - 0.5) * 1.18;
-      if (density(x, y, z) > 0.035) state.fieldSeeds.push({ x, y, z });
-    }
-    if (state.buildIndex >= total) {
-      state.rebuildField = false;
-      drawVolume(state.transitionContext, state.fieldSeeds);
-      state.transitionStartedAt = millis();
-    }
-  }
-  function flow(x, y, z) {
-    const t = state.elapsed * 0.075;
-    const n1 = noise(
-      x * settings.noiseScale + 13 + state.seed * 4,
-      y * settings.noiseScale,
-      z * settings.noiseScale + t,
+  return velocity;
+}
+class HeightFieldCurve extends THREE.Curve {
+  constructor(points) {
+    super();
+    this.xyCurve = new THREE.CatmullRomCurve3(
+      points.map((point) => new THREE.Vector3(point.x, point.y, 0)),
     );
-    const n2 = noise(
-      x * settings.noiseScale,
-      y * settings.noiseScale + 31,
-      z * settings.noiseScale + t + 9,
-    );
-    let vx = (n1 - 0.5) * 1.9 + 0.17 * Math.sin(y * 5 - z * 3);
-    let vy = (n2 - 0.5) * 1.8 + 0.18 * Math.sin(x * 4 + z * 2);
-    const vortices = [
-      [-0.42, -0.08, 0.05, 0.85],
-      [0.18, 0.2, -0.12, -0.72],
-      [0.5, -0.1, 0.12, 0.52],
-    ];
-    for (const [cx, cy, cz, strength] of vortices) {
-      const dx = x - cx,
-        dy = y - cy,
-        dz = z - cz;
-      const r2 = dx * dx + dy * dy + dz * dz * 0.8 + 0.025;
-      const fall =
-        Math.exp(-r2 * 5.8) * strength * (0.25 + state.corruption * 0.5);
-      vx += -dy * fall * 4.0;
-      vy += dx * fall * 4.0;
-    }
-    const c = state.corruption;
-    const warp = noise(
-      x * 3 + state.elapsed * 0.12 + 7,
-      y * 3 + z * 2,
-      z * 3 + state.seed,
-    );
-    vx +=
-      c * (warp - 0.5) * 1.8 + c * c * 0.35 * Math.sin(y * 13 + state.elapsed);
-    vy +=
-      c * (noise(x * 3 + 21, y * 3 + state.elapsed * 0.13, z * 3) - 0.5) * 1.8;
-    return [vx, vy];
   }
-  function density(x, y, z) {
-    const n = noise(x * 2.2 + 4, y * 2.2 + 7, z * 2.2 + state.elapsed * 0.025);
-    const envelope =
-      Math.exp(-Math.pow(y * 0.92, 6)) *
-      Math.exp(-Math.pow(x * 0.75, 8)) *
-      Math.exp(-Math.pow(z * 0.72, 6));
-    const hollows = 0.38 + 0.62 * noise(x * 3 + 12, y * 3 + 5, z * 3 + 9);
-    const corruptionRift =
-      state.corruption *
-      0.23 *
-      Math.exp(-((x - 0.22) ** 2 + (y + 0.05) ** 2 + (z + 0.05) ** 2) * 7);
-    return clamp01(envelope * (0.55 + n * 0.72) * hollows + corruptionRift);
+
+  getPoint(t, target = new THREE.Vector3()) {
+    this.xyCurve.getPoint(t, target);
+    target.z = heightField(target.x, target.y);
+    return target;
   }
-  function drawVolume(ctx, seeds) {
-    const maxSteps = 82;
-    const step = 0.009;
-    ctx.save();
-    ctx.translate(width * 0.53, height * 0.53);
-    for (const seed of seeds) {
-      let x = seed.x,
-        y = seed.y,
-        z = seed.z;
-      const seedX = x,
-        seedY = y,
-        seedZ = z;
-      let px = x,
-        py = y,
-        pz = z;
-      const seedEnvelope = density(seedX, seedY, seedZ);
-      if (seedEnvelope < 0.035) continue;
-      const baseWidth = 0.001 + seedEnvelope * 0.0016;
-      for (let k = 0; k < maxSteps; k++) {
-        const [vx, vy] = flow(x, y, z);
-        const mag = Math.hypot(vx, vy) + 0.0001;
-        const dirx = vx / mag,
-          diry = vy / mag;
-        x += dirx * step;
-        y += diry * step;
-        z += Math.sin(x * 2 + y * 2 + state.elapsed * 0.12) * step * 0.12;
-        if (Math.abs(x) > 1.08 || Math.abs(y) > 0.82 || Math.abs(z) > 0.82)
-          break;
-        const d = density(x, y, z);
-        if (d < 0.018) {
-          px = x;
-          py = y;
-          pz = z;
-          continue;
+}
+function buildFlowPaths() {
+  const paths = Array.from({ length: fiberCount }, (_, index) => {
+    const edge = index % 2;
+    const laneIndex = Math.floor(index / 2);
+    const lane = laneIndex / (Math.ceil(fiberCount / 2) - 1);
+    const y = -1.55 + lane * 3.1;
+    const x = edge === 0 ? -3.2 : 3.2;
+    const point = new THREE.Vector3(x, y, heightField(x, y));
+    return { edge, lane, laneIndex, point, points: [point.clone()] };
+  });
+
+  for (let step = 0; step < pathSteps; step++) {
+    const velocities = paths.map(({ point, lane, edge }) => sampleFlow(point, lane, edge));
+    // Optional XY-only line repulsion; disabled for this force-field comparison.
+    const laneCount = fiberCount / 2;
+    const contactRadius = 0.16;
+    for (let leftLane = 0; lineRepulsion > 0 && leftLane < laneCount; leftLane++) {
+      const leftIndex = leftLane * 2;
+      const leftPoint = paths[leftIndex].point;
+      for (let rightLane = 0; rightLane < laneCount; rightLane++) {
+        const rightIndex = rightLane * 2 + 1;
+        const rightPoint = paths[rightIndex].point;
+        const dx = leftPoint.x - rightPoint.x;
+        const dy = leftPoint.y - rightPoint.y;
+        const distanceXY = Math.hypot(dx, dy);
+        if (distanceXY >= contactRadius) continue;
+        let ux = dx,
+          uy = dy;
+        if (distanceXY < 0.015) {
+          ux = 0;
+          uy = (leftLane + rightLane) % 2 === 0 ? -1 : 1;
+        } else {
+          ux /= distanceXY;
+          uy /= distanceXY;
         }
-        const depth = clamp01((z + 0.85) / 1.7);
-        const shadow = clamp01(
-          0.32 + d * 0.48 + depth * 0.2 + Math.max(0, -diry) * 0.12,
-        );
-        const turbulence = clamp01(Math.abs(vx - vy) * 0.22);
-        const corruption = clamp01(
-          state.corruption *
-            (0.45 +
-              0.55 *
-                noise(
-                  seedX * 3 + 8,
-                  seedY * 3 + 12,
-                  k * 0.045 + state.elapsed * 0.035,
-                )) +
-            turbulence * state.corruption * 0.22,
-        );
-        const warmth = smooth(0.18, 0.78, corruption);
-        const rim = smooth(0.52, 0.95, Math.abs(z)) * 0.28;
-        const r = lerp(palette.cool[0], palette.warm[0], warmth),
-          g = lerp(palette.cool[1], palette.warm[1], warmth),
-          b = lerp(palette.cool[2], palette.warm[2], warmth);
-        const alpha = clamp01((0.2 + d * 0.43) * (1 - depth * 0.28));
-        const sx = (x + z * 0.24) * state.fieldTransform;
-        const sy = (y - z * 0.2) * state.fieldTransform;
-        const psx = (px + pz * 0.24) * state.fieldTransform;
-        const psy = (py - pz * 0.2) * state.fieldTransform;
-        const weight = Math.max(
-          0.55,
-          baseWidth * (0.48 + shadow * 0.78) * Math.min(width, height),
-        );
-        // Broad, soft under-stroke supplies the visual mass; a narrow lit
-        // ridge and offset shade make the integrated field read as volume.
-        const segment = (ax, ay, bx, by, color, opacity, w) => {
-          ctx.beginPath();
-          ctx.moveTo(ax, ay);
-          ctx.lineTo(bx, by);
-          ctx.strokeStyle = `rgba(${color},${opacity})`;
-          ctx.lineWidth = w;
-          ctx.stroke();
-        };
-        segment(
-          psx + 3,
-          psy + 4,
-          sx + 3,
-          sy + 4,
-          "15,13,13",
-          alpha * 0.16,
-          weight * 5.5,
-        );
-        segment(
-          psx + 1.2,
-          psy + 1.6,
-          sx + 1.2,
-          sy + 1.6,
-          `${palette.deep[0]},${palette.deep[1]},${palette.deep[2]}`,
-          alpha * 0.35,
-          weight * 2.4,
-        );
-        segment(
-          psx,
-          psy,
-          sx,
-          sy,
-          `${Math.round(r * shadow + rim * 255)},${Math.round(r * shadow + rim * 230)},${Math.round(b * shadow + rim * 205)}`,
-          alpha * 1.25,
-          weight * 1.45,
-        );
-        segment(
-          psx - 0.35,
-          psy - 0.4,
-          sx - 0.35,
-          sy - 0.4,
-          "244,232,211",
-          alpha * (0.07 + shadow * 0.18),
-          Math.max(0.45, weight * 0.28),
-        );
-        px = x;
-        py = y;
-        pz = z;
+        const force = ((contactRadius - distanceXY) / contactRadius) * lineRepulsion;
+        velocities[leftIndex].x += ux * force;
+        velocities[leftIndex].y += uy * force;
+        velocities[rightIndex].x -= ux * force;
+        velocities[rightIndex].y -= uy * force;
       }
     }
-    ctx.restore();
+    for (let i = 0; i < fiberCount; i++) {
+      const path = paths[i];
+      const speed = velocities[i].length();
+      const speedScale = THREE.MathUtils.clamp(speed / 1.12, 0.08, 1.35);
+      path.point.add(velocities[i].normalize().multiplyScalar(0.044 * speedScale));
+      path.point.x = THREE.MathUtils.clamp(path.point.x, -3.75, 3.75);
+      path.point.y = THREE.MathUtils.clamp(path.point.y, -2.3, 2.3);
+      path.point.z = heightField(path.point.x, path.point.y);
+      path.points.push(path.point.clone());
+    }
   }
-  function windowResized() {
-    resizeCanvas(windowWidth, windowHeight);
-    state.fieldImage.width = Math.ceil(
-      windowWidth * Math.min(devicePixelRatio || 1, 1.5),
-    );
-    state.fieldImage.height = Math.ceil(
-      windowHeight * Math.min(devicePixelRatio || 1, 1.5),
-    );
-    state.fieldContext = state.fieldImage.getContext("2d");
-    state.fieldContext.scale(
-      state.fieldImage.width / windowWidth,
-      state.fieldImage.height / windowHeight,
-    );
-    for (const strand of state.strands) strand.rendered = 0;
-    state.backImage.width = state.fieldImage.width;
-    state.backImage.height = state.fieldImage.height;
-    state.backContext = state.backImage.getContext("2d");
-    state.backContext.scale(
-      state.backImage.width / windowWidth,
-      state.backImage.height / windowHeight,
-    );
-    state.transitionImage.width = state.fieldImage.width;
-    state.transitionImage.height = state.fieldImage.height;
-    state.transitionContext = state.transitionImage.getContext("2d");
-    state.transitionContext.scale(
-      state.transitionImage.width / windowWidth,
-      state.transitionImage.height / windowHeight,
-    );
-    state.fieldTransform = Math.min(windowWidth * 0.36, windowHeight * 0.68);
-    beginFieldBuild();
+  return paths.map((path) => path.points);
+}
+function mergeFiberGeometries(geometries) {
+  const merged = new THREE.BufferGeometry();
+  const names = ["position", "normal", "uv", "color", "pathProgress"];
+  const vertexTotal = geometries.reduce((sum, geometry) => sum + geometry.attributes.position.count, 0);
+  for (const name of names) {
+    const itemSize = geometries[0].attributes[name].itemSize;
+    const values = new Float32Array(vertexTotal * itemSize);
+    let offset = 0;
+    for (const geometry of geometries) {
+      const source = geometry.attributes[name].array;
+      values.set(source, offset);
+      offset += source.length;
+    }
+    merged.setAttribute(name, new THREE.BufferAttribute(values, itemSize));
   }
-  return { setup, draw, windowResized };
-})();
-function setup() {
-  NeuralFieldStudy.setup();
+  const indexTotal = geometries.reduce((sum, geometry) => sum + geometry.index.count, 0);
+  const indices = new Uint32Array(indexTotal);
+  let indexOffset = 0;
+  let vertexOffset = 0;
+  for (const geometry of geometries) {
+    const source = geometry.index.array;
+    for (let i = 0; i < source.length; i++) indices[indexOffset + i] = source[i] + vertexOffset;
+    indexOffset += source.length;
+    vertexOffset += geometry.attributes.position.count;
+  }
+  merged.setIndex(new THREE.BufferAttribute(indices, 1));
+  return merged;
 }
-function draw() {
-  NeuralFieldStudy.draw();
+function buildFibers() {
+  if (fieldMesh) {
+    scene.remove(fieldMesh);
+    fieldMesh.geometry.dispose();
+    fieldMesh.material.dispose();
+  }
+  const geometries = [];
+  const paths = buildFlowPaths();
+  for (let i = 0; i < fiberCount; i++) {
+    const edge = i % 2,
+      lane = Math.floor(i / 2) / (Math.ceil(fiberCount / 2) - 1);
+    const path = paths[i];
+    const curve = new HeightFieldCurve(path);
+    const geometry = new THREE.TubeGeometry(curve, tubeLengthSegments, radius, tubeRadialSegments, false);
+    const warm = 1 - smooth(0.42, 0.9, lane),
+      cool = smooth(0.05, 0.55, lane);
+    const color = new THREE.Color(colors[1])
+      .lerp(new THREE.Color(colors[0]), cool)
+      .lerp(new THREE.Color(colors[2]), warm * 0.82);
+    const vertexCount = geometry.attributes.position.count;
+    const vertexColors = new Float32Array(vertexCount * 3);
+    const pathProgress = new Float32Array(vertexCount);
+    const rgb = color.toArray();
+    for (let v = 0; v < vertexCount; v++) {
+      vertexColors.set(rgb, v * 3);
+      const ring = Math.floor(v / (tubeRadialSegments + 1));
+      pathProgress[v] = Math.min(ring / tubeLengthSegments, 1);
+    }
+    geometry.setAttribute("color", new THREE.Float32BufferAttribute(vertexColors, 3));
+    geometry.setAttribute("pathProgress", new THREE.Float32BufferAttribute(pathProgress, 1));
+    geometries.push(geometry);
+  }
+  const merged = mergeFiberGeometries(geometries);
+  for (const geometry of geometries) geometry.dispose();
+  const material = new THREE.MeshLambertMaterial({ vertexColors: true });
+  growthUniform = { value: 0 };
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.uGrowth = growthUniform;
+    shader.vertexShader = shader.vertexShader
+      .replace("#include <common>", "#include <common>\nattribute float pathProgress;\nvarying float vPathProgress;")
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvPathProgress = pathProgress;");
+    shader.fragmentShader = shader.fragmentShader
+      .replace("#include <common>", "#include <common>\nuniform float uGrowth;\nvarying float vPathProgress;")
+      .replace("#include <color_fragment>", "#include <color_fragment>\nfloat tipDistance = max(uGrowth - vPathProgress, 0.0);\nfloat tipMarker = 1.0 - smoothstep(0.0, 0.012, tipDistance);\ndiffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0, 0.31, 0.055), tipMarker);")
+      .replace("#include <clipping_planes_fragment>", "#include <clipping_planes_fragment>\nif (vPathProgress > uGrowth) discard;");
+  };
+  fieldMesh = new THREE.Mesh(merged, material);
+  scene.add(fieldMesh);
 }
-function windowResized() {
-  NeuralFieldStudy.windowResized();
+buildFibers();
+document.getElementById("loading")?.remove();
+
+const toggle = document.getElementById("ui-toggle");
+function hideUI(hidden) {
+  document.body.classList.toggle("interface-hidden", hidden);
+  toggle.setAttribute("aria-pressed", String(hidden));
+  toggle.innerHTML = hidden
+    ? "SHOW INTERFACE <span>H</span>"
+    : "HIDE INTERFACE <span>H</span>";
 }
+toggle.addEventListener("click", () =>
+  hideUI(!document.body.classList.contains("interface-hidden")),
+);
+document.addEventListener("keydown", (e) => {
+  if (
+    e.key.toLowerCase() === "h" &&
+    !e.repeat &&
+    !/INPUT|BUTTON/.test(e.target.tagName)
+  )
+    hideUI(!document.body.classList.contains("interface-hidden"));
+});
+const corruption = document.getElementById("corruption");
+corruption.addEventListener("input", () => {
+  state.corruption = Number(corruption.value) / 100;
+});
+document.getElementById("pace").addEventListener("input", (e) => {
+  state.pace = Number(e.target.value);
+  document.getElementById("pace-value").textContent =
+    `${state.pace.toFixed(1).padStart(4, "0")}×`;
+});
+const auto = document.getElementById("auto-toggle");
+auto.classList.remove("active");
+auto.setAttribute("aria-pressed", "false");
+auto.disabled = true;
+auto.innerHTML = '<span class="toggle-knob"></span> AUTO CORRUPTION · OFF';
+corruption.disabled = true;
+document.getElementById("reset").addEventListener("click", () => {
+  state.elapsed = 0;
+  state.frame = 0;
+  state.corruption = 0;
+  corruption.value = 0;
+  buildFibers();
+});
+
+let previous = performance.now();
+function animate(now) {
+  requestAnimationFrame(animate);
+  const dt = Math.min((now - previous) / 1000, 0.05);
+  previous = now;
+  state.elapsed += dt * state.pace;
+  state.frame++;
+  if (state.auto)
+    state.corruption = Math.min(1, state.corruption + (dt * state.pace) / 110);
+  corruption.value = Math.round(state.corruption * 100);
+  const percent = String(Math.round(state.corruption * 100)).padStart(2, "0");
+  document.getElementById("corruption-value").textContent = percent + "%";
+  document.getElementById("status-value").textContent = percent + "%";
+  document.getElementById("status-label").textContent =
+    state.corruption < 0.18
+      ? "FIELD STABLE"
+      : state.corruption < 0.55
+        ? "FIELD DRIFTING"
+        : state.corruption < 0.82
+          ? "FIELD CORRUPTED"
+          : "FIELD UNRAVELING";
+  document.getElementById("frame-counter").textContent =
+    `FRAME ${String(state.frame).padStart(4, "0")}`;
+  document.getElementById("fps-counter").textContent =
+    `${Math.round(1 / Math.max(dt, 0.001))} FPS`;
+  const growthProgress = THREE.MathUtils.clamp(state.elapsed / growthDuration, 0, 1);
+  if (growthUniform) growthUniform.value = growthProgress;
+  const growthPercent = Math.round(growthProgress * 100);
+  document.getElementById("growth-counter").textContent =
+    `GROWTH ${String(growthPercent).padStart(2, "0")}% · ${growthDuration}s`;
+  renderer.render(scene, camera);
+}
+function resize() {
+  renderer.setSize(innerWidth, innerHeight);
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+}
+addEventListener("resize", resize);
+resize();
+requestAnimationFrame(animate);

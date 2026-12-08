@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#111111" />
-    <title>NeuralField — p5.js Volume Study</title>
+    <title>NeuralField — 3D Fiber Study</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -12,13 +12,17 @@
       rel="stylesheet"
     />
     <link rel="stylesheet" href="prototype.css" />
-    <script src="https://cdn.jsdelivr.net/npm/p5@1.11.3/lib/p5.min.js"></script>
-    <script src="prototype.js" defer></script>
+    <script type="module" src="prototype.js"></script>
   </head>
   <body>
     <main id="app">
       <div id="canvas-host" aria-label="Hacimsel akış alanı"></div>
-      <button id="ui-toggle" class="ui-toggle" type="button" aria-pressed="false">
+      <button
+        id="ui-toggle"
+        class="ui-toggle"
+        type="button"
+        aria-pressed="false"
+      >
         HIDE INTERFACE <span>H</span>
       </button>
       <header class="masthead">
@@ -59,7 +63,7 @@
           value="1"
         />
         <div class="control-row corruption-row">
-          <label for="corruption">Corruption · preview</label
+          <label for="corruption">Corruption · paused</label
           ><span class="value warm" id="corruption-value">00%</span>
         </div>
         <input
@@ -69,10 +73,11 @@
           max="100"
           step="1"
           value="0"
+          disabled
         />
         <div class="control-actions">
-          <button id="auto-toggle" class="toggle-button active" type="button">
-            <span class="toggle-knob"></span> AUTO CORRUPTION</button
+          <button id="auto-toggle" class="toggle-button" type="button" aria-pressed="false" disabled>
+            <span class="toggle-knob"></span> AUTO CORRUPTION · OFF</button
           ><button
             id="reset"
             class="reset-button"
@@ -96,7 +101,8 @@
           >3D FLOW VOLUME <span class="footer-dot">·</span> SHADOW STUDY</span
         ><span
           ><span id="fps-counter">0 FPS</span>
-          <span id="frame-counter">FRAME 0000</span></span
+          <span id="frame-counter">FRAME 0000</span>
+          <span id="growth-counter">GROWTH 00% · 120s</span></span
         >
       </footer>
       <div id="loading">BUILDING FIELD<span>···</span></div>
