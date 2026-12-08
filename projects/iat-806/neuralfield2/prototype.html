@@ -62,6 +62,73 @@
           step="0.05"
           value="1"
         />
+        <div class="control-row vortex-row">
+          <label for="vortex-strength">Vortex strength</label
+          ><span class="value warm" id="vortex-strength-value">1.00×</span>
+        </div>
+        <input
+          id="vortex-strength"
+          type="range"
+          min="0"
+          max="3.2"
+          step="0.05"
+          value="1"
+        />
+        <div class="control-row vortex-row">
+          <label for="motion-intensity">Motion intensity</label
+          ><span class="value warm" id="motion-intensity-value">1.00×</span>
+        </div>
+        <input
+          id="motion-intensity"
+          type="range"
+          min="0"
+          max="3"
+          step="0.05"
+          value="1"
+        />
+        <div class="control-row vortex-row">
+          <label for="line-count">Line count</label
+          ><span class="value warm" id="line-count-value">200</span>
+        </div>
+        <input
+          id="line-count"
+          type="range"
+          min="50"
+          max="500"
+          step="10"
+          value="200"
+        />
+        <div class="control-row vortex-row">
+          <label for="vortex-count">Vortex count</label>
+          <input id="vortex-count" class="number-control" type="number" min="1" max="12" step="1" value="3" />
+        </div>
+        <div class="control-row seed-row">
+          <label for="vortex-seed">Position seed</label>
+          <input id="vortex-seed" class="number-control" type="number" min="0" max="999999999" step="1" value="806" />
+        </div>
+        <div class="control-row vortex-row">
+          <label for="line-length">Line length</label
+          ><span class="value warm" id="line-length-value">1.00×</span>
+        </div>
+        <input
+          id="line-length"
+          type="range"
+          min="0.5"
+          max="3"
+          step="0.05"
+          value="1"
+        />
+        <button id="start-field" class="start-button" type="button">
+          START FIELD
+        </button>
+        <button
+          id="boundary-toggle"
+          class="toggle-button boundary-toggle"
+          type="button"
+          aria-pressed="false"
+        >
+          <span class="toggle-knob"></span> SHOW CANVAS BOUNDARY
+        </button>
         <div class="control-row corruption-row">
           <label for="corruption">Corruption · paused</label
           ><span class="value warm" id="corruption-value">00%</span>
@@ -102,7 +169,7 @@
         ><span
           ><span id="fps-counter">0 FPS</span>
           <span id="frame-counter">FRAME 0000</span>
-          <span id="growth-counter">GROWTH 00% · 120s</span></span
+          <span id="growth-counter">GROWTH 00% · 12s</span></span
         >
       </footer>
       <div id="loading">BUILDING FIELD<span>···</span></div>
