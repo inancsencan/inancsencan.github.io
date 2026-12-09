@@ -367,6 +367,60 @@ input[type="range"]::-moz-range-thumb {
 #growth-counter {
   margin-left: 12px;
 }
+.chat-launch,
+.chat-panel {
+  position: fixed;
+  z-index: 12;
+  left: 22px;
+  font: 9px "DM Mono", monospace;
+  letter-spacing: .1em;
+}
+.chat-launch {
+  bottom: 50px;
+  padding: 11px 14px;
+  border: 1px solid #d2c7b34d;
+  background: #1a1917eF;
+  color: #e4ddd0;
+  cursor: pointer;
+}
+.chat-panel {
+  bottom: 91px;
+  width: min(370px, calc(100vw - 32px));
+  max-height: min(470px, calc(100vh - 130px));
+  display: flex;
+  flex-direction: column;
+  padding: 15px;
+  border: 1px solid #d2c7b333;
+  background: #171614f2;
+  box-shadow: 0 16px 50px #0009;
+  backdrop-filter: blur(15px);
+}
+.chat-panel[hidden] { display: none; }
+.chat-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.chat-heading strong, .chat-heading small { display: block; }
+.chat-heading strong { color: #d8cebf; font: 9px "DM Mono", monospace; letter-spacing: .1em; }
+.chat-heading small { margin-top: 6px; color: #908a81; font: 8px "DM Mono", monospace; }
+.chat-heading button, .chat-form button, .proposal-apply {
+  border: 1px solid #d2c7b34d;
+  background: #d2c7b314;
+  color: #e4ddd0;
+  padding: 9px 10px;
+  font: 8px "DM Mono", monospace;
+  letter-spacing: .08em;
+  cursor: pointer;
+}
+.chat-note { margin: 12px 0; color: #918b82; font-size: 10px; line-height: 1.45; }
+.chat-messages { min-height: 90px; overflow: auto; display: flex; flex-direction: column; gap: 8px; }
+.chat-message { max-width: 92%; padding: 9px 10px; color: #c9c1b5; background: #ffffff0a; font-size: 11px; line-height: 1.5; white-space: pre-wrap; }
+.chat-message.user { align-self: flex-end; color: #eee6d9; background: #d2a47720; }
+.chat-message.assistant { align-self: flex-start; }
+.proposal-card { margin-top: 8px; padding-top: 8px; border-top: 1px solid #d2c7b322; color: #c9c1b5; font: 9px "DM Mono", monospace; }
+.proposal-card p { margin: 0 0 8px; line-height: 1.6; }
+.proposal-apply { width: 100%; }
+.proposal-apply:disabled { opacity: .55; cursor: default; }
+.chat-form { display: flex; gap: 7px; margin-top: 11px; }
+.chat-form textarea { flex: 1; resize: vertical; min-height: 42px; max-height: 100px; border: 1px solid #d2c7b333; background: #0004; color: #eee6d9; padding: 8px; font: 11px Manrope, sans-serif; }
+.chat-form button:disabled, .chat-heading button:disabled { opacity: .45; cursor: default; }
 #loading {
   position: fixed;
   z-index: 5;
@@ -453,4 +507,6 @@ input[type="range"]::-moz-range-thumb {
     bottom: 17px;
     font-size: 7px;
   }
+  .chat-launch { left: 15px; bottom: 45px; }
+  .chat-panel { left: 15px; bottom: 84px; }
 }

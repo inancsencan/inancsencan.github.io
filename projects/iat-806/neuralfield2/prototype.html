@@ -75,11 +75,23 @@
           value="1"
         />
         <div class="control-row vortex-row">
-          <label for="motion-intensity">Motion intensity</label
-          ><span class="value warm" id="motion-intensity-value">1.00×</span>
+          <label for="sway-intensity">Swaying intensity</label
+          ><span class="value warm" id="sway-intensity-value">1.00×</span>
         </div>
         <input
-          id="motion-intensity"
+          id="sway-intensity"
+          type="range"
+          min="0"
+          max="3"
+          step="0.05"
+          value="1"
+        />
+        <div class="control-row vortex-row">
+          <label for="wave-intensity">Wave intensity</label
+          ><span class="value warm" id="wave-intensity-value">1.00×</span>
+        </div>
+        <input
+          id="wave-intensity"
           type="range"
           min="0"
           max="3"
@@ -121,6 +133,9 @@
         <button id="start-field" class="start-button" type="button">
           START FIELD
         </button>
+        <button id="add-lines" class="start-button add-lines-button" type="button" disabled>
+          ADD 20 RED LINES
+        </button>
         <button
           id="boundary-toggle"
           class="toggle-button boundary-toggle"
@@ -130,7 +145,7 @@
           <span class="toggle-knob"></span> SHOW CANVAS BOUNDARY
         </button>
         <div class="control-row corruption-row">
-          <label for="corruption">Corruption · paused</label
+          <label for="corruption">Corruption · preview</label
           ><span class="value warm" id="corruption-value">00%</span>
         </div>
         <input
@@ -140,7 +155,6 @@
           max="100"
           step="1"
           value="0"
-          disabled
         />
         <div class="control-actions">
           <button id="auto-toggle" class="toggle-button" type="button" aria-pressed="false" disabled>
@@ -155,8 +169,7 @@
           </button>
         </div>
         <p class="control-note">
-          Preview control is temporary. Auto mode simulates a conversation over
-          time.
+          Corruption preview is independent from line creation.
         </p>
         <div class="legend">
           <span><i class="legend-swatch cool"></i>INTACT FIELD</span
@@ -167,11 +180,27 @@
         <span
           >3D FLOW VOLUME <span class="footer-dot">·</span> SHADOW STUDY</span
         ><span
-          ><span id="fps-counter">0 FPS</span>
+          >LINES <span id="line-total-counter">0</span>
+          <span id="fps-counter">0 FPS</span>
           <span id="frame-counter">FRAME 0000</span>
           <span id="growth-counter">GROWTH 00% · 12s</span></span
         >
       </footer>
+      <button id="chat-launch" class="chat-launch" type="button" aria-expanded="false">OPEN FIELD CHAT</button>
+      <section id="chat-panel" class="chat-panel" aria-label="Field conversation" hidden>
+        <div class="chat-heading">
+          <div><strong>FIELD CONVERSATION</strong><small id="chat-status">LOCAL MODEL DISCONNECTED</small></div>
+          <button id="chat-connect" type="button">CONNECT QWEN</button>
+        </div>
+        <p class="chat-note">Review field proposals here. Applied corruption and vortex settings guide the next added line group.</p>
+        <div id="chat-messages" class="chat-messages" aria-live="polite">
+          <div class="chat-message assistant">Connect the local Qwen service to discuss the field and receive parameter proposals.</div>
+        </div>
+        <form id="chat-form" class="chat-form">
+          <textarea id="chat-input" rows="2" maxlength="1500" placeholder="Ask about the field…" disabled></textarea>
+          <button id="chat-send" type="submit" disabled>SEND</button>
+        </form>
+      </section>
       <div id="loading">BUILDING FIELD<span>···</span></div>
     </main>
   </body>
