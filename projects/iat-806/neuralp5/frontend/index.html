@@ -14,6 +14,7 @@
     <link rel="stylesheet" href="style.css" />
     <script src="https://cdn.jsdelivr.net/npm/p5@2.3.3/lib/p5.min.js"></script>
     <script src="sketch.js" defer></script>
+    <script src="chat.js" defer></script>
   </head>
   <body>
     <main id="app">
@@ -31,7 +32,7 @@
           <span class="brand-mark"></span> NEURALFIELD
           <span class="slash">/</span> IAT 806
         </div>
-        <div class="edition">FORM STUDY 01 <span>·</span> P5.JS / WEBGL</div>
+        <div class="edition">LIVE STUDY 01 <span>·</span> P5.JS / QWEN</div>
       </header>
       <section class="intro">
         <p class="eyebrow">COMPUTATIONAL MEMORY STUDY</p>
@@ -99,6 +100,17 @@
           step="0.05"
           value="1"
         />
+        <!-- Lighting controls: update shader uniforms, no geometry rebuild. -->
+        <div class="control-row vortex-row">
+          <label for="light-intensity">Light intensity</label
+          ><span class="value warm" id="light-intensity-value">1.00×</span>
+        </div>
+        <input id="light-intensity" type="range" min="0" max="2" step="0.05" value="1" />
+        <div class="control-row vortex-row">
+          <label for="exposure">Exposure</label
+          ><span class="value warm" id="exposure-value">1.00×</span>
+        </div>
+        <input id="exposure" type="range" min="0.4" max="2" step="0.05" value="1" />
         <div class="control-row vortex-row">
           <label for="line-count">Line count</label
           ><span class="value warm" id="line-count-value">200</span>
@@ -170,13 +182,21 @@
           </button>
         </div>
         <p class="control-note">
-          Corruption sets the form of NEW batches. Same flow equations and seed as the Three.js reference.
+          In live mode, corruption changes Qwen layer 14 and measured hidden states influence new fibers. Manual Add Lines stays available.
         </p>
         <div class="legend">
           <span><i class="legend-swatch cool"></i>INTACT FIELD</span
           ><span><i class="legend-swatch warm-swatch"></i>ALTERED</span>
         </div>
       </aside>
+      <section class="chat-panel" aria-label="Qwen live conversation">
+        <div class="chat-heading"><span>NEURAL CONVERSATION</span><span id="ai-connection">DISCONNECTED</span></div>
+        <div class="chat-actions"><button id="ai-connect" type="button">CONNECT LOCAL QWEN</button><button id="ai-clear" type="button">CLEAR CHAT</button></div>
+        <p class="chat-note" id="ai-note">Start the local Python backend, then connect. The artwork remains interactive without it.</p>
+        <div id="ai-messages" role="log" aria-live="polite"><div class="ai-msg assistant">The field is ready. Connect Qwen to introduce live model activations.</div></div>
+        <form id="ai-form"><textarea id="ai-prompt" rows="2" maxlength="2500" disabled placeholder="Connect Qwen to start chatting…"></textarea><button id="ai-send" disabled type="submit">SEND</button></form>
+        <div class="ai-metrics"><span id="ai-tokens">TOKENS 0</span><span id="ai-delta">MEAN Δ 0.0000</span><span id="ai-fibers">NEW FIBERS 0</span></div>
+      </section>
       <footer class="footer">
         <span
           >3D FLOW VOLUME <span class="footer-dot">·</span> SHADOW STUDY</span

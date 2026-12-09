@@ -1,0 +1,3 @@
+# Install in your existing NeuralField .venv (which already has GPU PyTorch and Transformers)
+fastapi>=0.110,<1
+uvicorn>=0.28,<1

@@ -454,3 +454,15 @@ input[type="range"]::-moz-range-thumb {
     font-size: 7px;
   }
 }
+
+/* Live Qwen conversation: independent overlay; does not change canvas layout. */
+.chat-panel{position:fixed;bottom:48px;left:27px;width:min(340px,calc(100vw - 330px));max-height:49vh;display:flex;flex-direction:column;z-index:12;border:1px solid #6f726055;background:rgba(16,18,18,.87);backdrop-filter:blur(14px);color:#e8e6dc;font-family:'DM Mono',monospace;font-size:10px;letter-spacing:.05em;box-shadow:0 8px 35px #0008}
+.chat-heading{padding:13px 14px 10px;display:flex;justify-content:space-between;gap:6px;border-bottom:1px solid #ffffff22;font-size:9px;letter-spacing:.13em}.chat-heading span:last-child{color:#8cc9be}
+.chat-actions{display:flex;gap:7px;padding:10px 11px 2px}.chat-actions button,.chat-panel form button{background:#272c28;color:#edeadd;border:1px solid #999a8061;font:9px 'DM Mono',monospace;letter-spacing:.06em;cursor:pointer;padding:9px 10px}.chat-actions button:first-child{flex:1}.chat-actions button:disabled,.chat-panel form button:disabled{opacity:.4;cursor:default}
+.chat-note{color:#a5aba7;font-size:9px;line-height:1.5;letter-spacing:0;margin:8px 12px}
+#ai-messages{padding:9px 12px;min-height:52px;max-height:155px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;font-size:10px;line-height:1.5;letter-spacing:0}
+.ai-msg{white-space:pre-wrap;overflow-wrap:anywhere;padding:7px 9px;background:#4c6a683d}.ai-msg.user{background:#7283603d;align-self:flex-end}.ai-msg.assistant{align-self:flex-start}
+#ai-form{display:flex;gap:6px;padding:8px 11px}#ai-prompt{flex:1;min-width:0;min-height:42px;max-height:85px;resize:vertical;background:#101718;color:#f5f2e8;border:1px solid #7c93806b;padding:8px;font:11px 'Manrope',sans-serif}#ai-prompt:disabled{opacity:.5}
+.ai-metrics{border-top:1px solid #ffffff21;display:flex;justify-content:space-between;padding:8px 11px;gap:5px;font-size:8px;letter-spacing:0;color:#b8c2b4}
+.interface-hidden .chat-panel{display:none}
+@media(max-width:950px){.chat-panel{left:10px;bottom:35px;width:min(340px,calc(100vw - 20px));max-height:35vh}#ai-messages{max-height:70px}}

@@ -1,29 +1,45 @@
-# NeuralField: p5.js/WebGL comparison
+# NeuralField — p5.js + Live Qwen (v1)
 
-Independent reimplementation of `neuralfield2_backup8.rar` `prototype.html`, `prototype.css`, and `prototype.js`. **No changes to the original Three.js project** and **no LLM connection**.
+This is an **independent experimental branch**, based on the working p5.js Lighting v2. It does not modify your Three.js/Codex project.
 
-## Run
+## Run on Windows (existing NeuralField Python 3.11 .venv)
 
-Open `index.html` in Chrome, or use VS Code Live Server / `python -m http.server 8001` in this folder and visit http://localhost:8001. Requires internet access for p5.js CDN and fonts. Press **START FIELD**, then use the original controls. Drag on the dark background to orbit, mouse wheel to zoom; press **H** to hide the interface.
+Extract the ZIP anywhere. In VS Code / PowerShell:
 
-## What is reproduced
+```powershell
+# Activate your existing NeuralField virtual environment first (adjust path if necessary)
+C:\Users\Lenovo\Documents\NeuralField\.venv\Scripts\Activate.ps1
+cd path\to\NeuralField_p5_Live_v1\backend
+python -m pip install -r requirements.txt
+python server.py
+```
 
-- Original velocity field with seeded vortices and corruption curl field.
-- Seeded jittered grid for the baseline 200 paths and seeded clustered additions of 20 paths.
-- Streamline integration, boundary stopping, velocity-dependent Z field.
-- Centripetal Catmull–Rom sampling for 3D path rendering; 4-sided 0.009-radius tubes with 216 longitudinal segments by default.
-- Indexed GPU buffers created once per batch; GPU animation and fragment clipping for growth, sway, wave and hot-color mixing.
-- Growth time, corruption slider, Add Lines, auto-corruption, controls, reset, boundary, orbit/zoom.
+Open **http://127.0.0.1:8000/** in Chrome. The backend serves the frontend on the same origin, so no Live Server is necessary. The p5.js library and Google fonts load from CDNs, so those assets initially require internet access.
 
-## Differences / limitations
+Press **START FIELD**, **CONNECT LOCAL QWEN**, and send a message. The first message may load model weights from Hugging Face if the model is not cached.
 
-- p5.js owns canvas and animation loop, while a custom raw WebGL program draws indexed tube buffers on its WEBGL drawing context. This is **p5.js + WebGL**, not a pure high-level `beginShape` implementation.
-- Shader lighting approximates the Three.js HemisphereLight, directional lights and ACES tone mapping; pixel-exact matching is not expected.
-- Original Three.js tube frames are parallel-transported; this port uses projected previous frames and may differ in local tube twist.
-- Geometry-building time and FPS will vary; high line counts and long paths can be expensive.
-- No audio, no Python connection, no inference/LLM functionality, by design.
-- Automated visual/browser validation was not possible in this environment. Source syntax checked with `node --check`.
+## Mechanism
 
-## Suggested controlled comparison
+1. The chat UI sends the previous turns and slider corruption to a local FastAPI endpoint.
+2. `Qwen/Qwen3-0.6B` generates using cached autoregressive inference.
+3. The server hooks transformer layer 14, measures mean activation changes, injects seeded noise (strength 0–0.5), and streams 32 sampled hidden-state values per token over NDJSON.
+4. The p5.js client displays generated text as it arrives; every 12 model tokens it turns real samples into 4–9 new 3D streamlines. Activation features modulate cluster seed, deviation strength, Z offset, growth duration, and count; mean intervention change influences deformation. This is an **artistic projection**, not a literal depiction of thoughts.
+5. The baseline field remains intact. Corruption at zero still produces new fibers when the model responds, but does not inject noise.
 
-Run original `prototype.html` alongside this `index.html` at the same window resolution. Keep seed=806, vortex count=3, vortex strength=1, line count=200, line length=1. Compare the field after 12 seconds. Set corruption=0.5 and click Add Lines once, then compare again.
+The existing manual Add Lines and all lighting controls still work without the backend.
+
+## Important limits
+
+- Offline: visualization loads without Qwen once CDN assets are reachable; **only the live chat needs the local Python server**.
+- Local only: FastAPI binds **127.0.0.1:8000**. Other people on the internet cannot use the GPU backend.
+- CPU inference possible but slow. An NVIDIA CUDA environment with existing PyTorch/Transformers is recommended.
+- Sequential inference: server serializes requests with a lock; no multi-user support.
+- Bound to 900 total fibers to avoid uncontrolled geometry growth. For further conversations restart the field to reset.
+- Generated activations are sampled only from the current forward pass and linearly projected to visual parameters. These are not explanations of model reasoning.
+- The current corruption selector only affects **future** forward passes, not already generated model responses.
+- Chrome/browser rendering and CUDA model execution have **not been verified** here; syntax and static checks were performed.
+
+## Project files
+
+`frontend/index.html`, `style.css`, `sketch.js`, `chat.js`; `backend/server.py`, `requirements.txt`.
+
