@@ -4,35 +4,33 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#111111" />
-    <title>NeuralField — 3D Fiber Study</title>
+    <title>NeuralField — Audio Study 03.3.3</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="style.css?v=3.3.3" />
     <script src="https://cdn.jsdelivr.net/npm/p5@2.3.3/lib/p5.min.js"></script>
-    <script src="sketch.js" defer></script>
-    <script src="chat.js" defer></script>
+    <script src="sketch.js?v=3.3.3" defer></script>
+    <script src="chat.js?v=3.3.3" defer></script>
+    <script src="interface.js?v=3.3.3" defer></script>
+    <script src="audio.js?v=3.3.3" defer></script>
   </head>
-  <body>
+  <body data-mode="experiment">
     <main id="app">
       <div id="canvas-host" aria-label="Hacimsel akış alanı"></div>
-      <button
-        id="ui-toggle"
-        class="ui-toggle"
-        type="button"
-        aria-pressed="false"
-      >
-        HIDE INTERFACE <span>H</span>
-      </button>
+      <div class="view-switch" aria-label="Interface modes">
+        <button id="mode-toggle" class="mode-toggle" type="button" aria-label="Switch to developer mode" aria-pressed="false">EXPERIMENT MODE <span>ALT+M</span></button>
+        <button id="ui-toggle" class="ui-toggle" type="button" aria-pressed="false">HIDE UI <span>ALT+H</span></button>
+      </div>
       <header class="masthead">
         <div class="brand">
           <span class="brand-mark"></span> NEURALFIELD
           <span class="slash">/</span> IAT 806
         </div>
-        <div class="edition">LIVE STUDY 01 <span>·</span> P5.JS / QWEN</div>
+        <div class="edition">LIVE STUDY 03.3.3 <span>·</span> P5.JS / QWEN</div>
       </header>
       <section class="intro">
         <p class="eyebrow">COMPUTATIONAL MEMORY STUDY</p>
@@ -111,6 +109,18 @@
           ><span class="value warm" id="exposure-value">1.00×</span>
         </div>
         <input id="exposure" type="range" min="0.4" max="2" step="0.05" value="1" />
+        <!-- Live activation influence: shader-only adjustments, no tube regeneration. -->
+        <div class="control-row vortex-row">
+          <label for="live-response">Live field response</label><span class="value warm" id="live-response-value">1.00×</span>
+        </div>
+        <input id="live-response" type="range" min="0" max="3" step="0.1" value="1" />
+        <div class="control-row vortex-row">
+          <label for="live-radius">Influence radius</label><span class="value warm" id="live-radius-value">3.00 units</span>
+        </div>
+        <input id="live-radius" type="range" min="0.8" max="6" step="0.2" value="3" />
+        <p class="field-live-meter">CORRUPTION TARGET <span id="persistent-target-meter">0%</span> · CURRENT RESPONSE <span id="live-effect-meter">0%</span></p>
+        <p class="field-live-meter">MODEL HOOK STRENGTH <span id="model-hook-meter">0.0000</span> · 50% visual ≈ 0.02 model</p>
+        <button class="start-button influence-debug-button" id="influence-debug" type="button" aria-pressed="false">SHOW INFLUENCE FIELD</button>
         <div class="control-row vortex-row">
           <label for="line-count">Line count</label
           ><span class="value warm" id="line-count-value">200</span>
@@ -125,11 +135,11 @@
         />
         <div class="control-row vortex-row">
           <label for="vortex-count">Vortex count</label>
-          <input id="vortex-count" class="number-control" type="number" min="1" max="12" step="1" value="3" />
+          <input id="vortex-count" class="number-control" type="number" min="1" max="12" step="1" value="9" />
         </div>
         <div class="control-row seed-row">
           <label for="vortex-seed">Position seed</label>
-          <input id="vortex-seed" class="number-control" type="number" min="0" max="999999999" step="1" value="806" />
+          <input id="vortex-seed" class="number-control" type="number" min="0" max="999999999" step="1" value="806" title="Randomized at each page load; enter 806 and restart for reproducible debugging" />
         </div>
         <div class="control-row vortex-row">
           <label for="line-length">Line length</label
@@ -182,20 +192,38 @@
           </button>
         </div>
         <p class="control-note">
-          In live mode, corruption changes Qwen layer 14 and measured hidden states influence new fibers. Manual Add Lines stays available.
+          Live Qwen activations now deform and recolor existing fibers locally. Their measured perturbation influences the response; small new batches still grow. Manual Add Lines remains available.
         </p>
         <div class="legend">
           <span><i class="legend-swatch cool"></i>INTACT FIELD</span
           ><span><i class="legend-swatch warm-swatch"></i>ALTERED</span>
         </div>
       </aside>
+      <section id="audio-panel" class="audio-panel" aria-label="Procedural audio controls">
+        <button type="button" id="audio-toggle" aria-pressed="false">♪ ENABLE SOUND</button>
+        <label for="audio-volume">VOL <span id="audio-volume-text">35%</span></label>
+        <input type="range" id="audio-volume" min="0" max="100" step="1" value="35" aria-label="Sound volume" />
+        <span class="audio-caption" id="audio-status">OFF · CLICK TO START</span>
+        <div class="audio-test-panel developer-only" aria-label="Audio corruption test">
+          <label class="audio-test-switch"><input id="audio-test-override" type="checkbox" /> AUDIO-ONLY CORRUPTION TEST</label>
+          <div class="audio-test-row"><label for="audio-test-corruption">Audio corruption</label><strong id="audio-test-value">100%</strong></div>
+          <input id="audio-test-corruption" type="range" min="0" max="100" value="100" step="1" disabled aria-label="Test audio corruption independently of model and visual field" />
+          <small>Enable to audition 100% sound without changing Qwen or the visual field.</small>
+        </div>
+      </section>
+      <section class="experiment-bar" aria-label="Automatic experiment corruption progress">
+        <span class="exp-caption">FIELD MEMORY · +5% PER REPLY</span>
+        <label>Corruption <output id="exp-corruption-value">0%</output></label>
+        <progress id="exp-corruption" max="100" value="0" aria-label="Automatic corruption progress"></progress>
+      </section>
       <section class="chat-panel" aria-label="Qwen live conversation">
         <div class="chat-heading"><span>NEURAL CONVERSATION</span><span id="ai-connection">DISCONNECTED</span></div>
         <div class="chat-actions"><button id="ai-connect" type="button">CONNECT LOCAL QWEN</button><button id="ai-clear" type="button">CLEAR CHAT</button></div>
+        <label class="chat-memory-setting developer-only" for="ai-memory"><input type="checkbox" id="ai-memory" /><span>CONVERSATION MEMORY <b id="ai-memory-state">OFF</b><small>Developer only · Send recent chat history to Qwen</small></span></label>
         <p class="chat-note" id="ai-note">Start the local Python backend, then connect. The artwork remains interactive without it.</p>
         <div id="ai-messages" role="log" aria-live="polite"><div class="ai-msg assistant">The field is ready. Connect Qwen to introduce live model activations.</div></div>
         <form id="ai-form"><textarea id="ai-prompt" rows="2" maxlength="2500" disabled placeholder="Connect Qwen to start chatting…"></textarea><button id="ai-send" disabled type="submit">SEND</button></form>
-        <div class="ai-metrics"><span id="ai-tokens">TOKENS 0</span><span id="ai-delta">MEAN Δ 0.0000</span><span id="ai-fibers">NEW FIBERS 0</span></div>
+        <div class="ai-metrics developer-only"><span id="ai-tokens">TOKENS 0</span><span id="ai-delta">MEAN Δ 0.0000</span><span id="ai-fibers">NEW FIBERS 0</span></div>
       </section>
       <footer class="footer">
         <span
@@ -207,6 +235,7 @@
           <span id="growth-counter">GROWTH 00% · 12s</span></span
         >
       </footer>
+      <div id="debug-overlay" aria-live="off">INFLUENCE FIELD · <span id="debug-influence-value">0%</span></div>
       <div id="loading">BUILDING FIELD<span>···</span></div>
     </main>
   </body>

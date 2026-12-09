@@ -466,3 +466,70 @@ input[type="range"]::-moz-range-thumb {
 .ai-metrics{border-top:1px solid #ffffff21;display:flex;justify-content:space-between;padding:8px 11px;gap:5px;font-size:8px;letter-spacing:0;color:#b8c2b4}
 .interface-hidden .chat-panel{display:none}
 @media(max-width:950px){.chat-panel{left:10px;bottom:35px;width:min(340px,calc(100vw - 20px));max-height:35vh}#ai-messages{max-height:70px}}
+
+/* Small diagnostic, keeping the existing layout intact. */
+.field-live-meter{display:flex;justify-content:space-between;font:9px/1.5 'DM Mono',monospace;letter-spacing:.1em;color:#9fbfb9;margin:9px 0 14px;}
+.field-live-meter span{color:#e6b58f;}
+
+
+/* V3: mutually exclusive presentation modes. Canvas and model stay mounted. */
+.view-switch{position:fixed;z-index:31;top:56px;right:clamp(15px,3vw,48px);display:flex;gap:7px;align-items:center}
+.view-switch button{position:static;padding:10px 11px;border:1px solid #c8c1b43b;border-radius:3px;background:#111917e8;color:#e4dfd4;font:9px 'DM Mono',monospace;letter-spacing:.075em;cursor:pointer;backdrop-filter:blur(12px)}
+.view-switch button:hover,.view-switch button:focus-visible{border-color:#87c9b8;outline:none}
+.view-switch span{color:#879a92;margin-left:8px;font-size:8px}
+.view-switch .mode-toggle{background:#20453cdb;border-color:#6da58c78}
+body[data-mode="experiment"] .intro,body[data-mode="experiment"] .controls,body[data-mode="experiment"] .footer,body[data-mode="experiment"] .edition{display:none}
+body[data-mode="experiment"] .masthead{top:23px;font-size:9px;opacity:.84}
+body[data-mode="experiment"] .chat-panel{left:clamp(15px,2.5vw,43px);bottom:clamp(18px,3vw,45px);width:min(410px,calc(100vw - 30px));max-height:47vh;border-radius:12px;background:#0c1717db;border-color:#82b4a54d;box-shadow:0 18px 70px #000a;overflow:hidden}
+body[data-mode="experiment"] .chat-heading{font-size:10px;padding:15px 16px 12px}
+body[data-mode="experiment"] .chat-note{display:none}
+body[data-mode="experiment"] .chat-actions{padding:9px 13px 0}
+body[data-mode="experiment"] #ai-messages{max-height:205px;min-height:48px;font-size:11px;padding:14px}
+body[data-mode="experiment"] #ai-form{padding:10px 13px 14px}
+body[data-mode="experiment"] #ai-prompt{min-height:49px}
+body[data-mode="experiment"] .developer-only{display:none!important}
+.experiment-bar{position:fixed;z-index:15;top:50%;right:clamp(15px,2.5vw,43px);transform:translateY(-50%);width:184px;padding:18px 15px;background:#0d1919d6;border:1px solid #82b4a54d;border-radius:10px;backdrop-filter:blur(12px);display:none;gap:9px;font:10px 'DM Mono',monospace;color:#dce7dc;box-shadow:0 15px 40px #0008}
+body[data-mode="experiment"] .experiment-bar{display:flex;flex-direction:column}
+.experiment-bar .exp-caption{font-size:8px;letter-spacing:.13em;color:#96b4a8}
+.experiment-bar label{display:flex;justify-content:space-between;align-items:center;gap:5px}
+.experiment-bar output{color:#f19a8e}
+.experiment-bar input{width:100%;accent-color:#d77b75;cursor:pointer}
+body.interface-hidden .masthead,body.interface-hidden .intro,body.interface-hidden .controls,body.interface-hidden .footer,body.interface-hidden .chat-panel,body.interface-hidden .experiment-bar,body.interface-hidden #debug-overlay{opacity:0!important;visibility:hidden!important;pointer-events:none!important}
+body.interface-hidden #mode-toggle{display:none}
+body.interface-hidden #ui-toggle{opacity:1!important;visibility:visible!important;pointer-events:auto!important}
+#debug-overlay{display:none;position:fixed;z-index:25;left:50%;top:40px;transform:translateX(-50%);padding:11px 16px;background:#221714d9;color:#ffd9b5;border:1px solid #e8a96c66;font:10px 'DM Mono',monospace;letter-spacing:.1em;border-radius:6px}
+body.show-influence[data-mode="developer"] #debug-overlay{display:block}
+@media(max-width:760px){.view-switch{right:10px;top:14px}.view-switch button{font-size:8px;padding:8px}.view-switch span{display:none}body[data-mode="experiment"] .masthead{top:59px;left:16px}.experiment-bar{top:118px;right:10px;transform:none;width:150px;padding:10px}body[data-mode="experiment"] .chat-panel{bottom:10px;max-height:42vh}body[data-mode="experiment"] #ai-messages{max-height:110px}}
+
+.influence-debug-button{margin-top:4px!important;border-color:#4db98b88!important;color:#9effc1!important;font-size:9px!important}
+
+/* Experiment Mode displays automatic corruption progress, never a manual slider. */
+.experiment-bar progress{display:block;width:100%;height:7px;border:0;border-radius:10px;overflow:hidden;background:#23362f}
+.experiment-bar progress::-webkit-progress-bar{background:#23362f;border-radius:10px}
+.experiment-bar progress::-webkit-progress-value{background:linear-gradient(90deg,#55c2b4,#e17887);border-radius:10px;transition:width .35s}
+.experiment-bar progress::-moz-progress-bar{background:#d77886;border-radius:10px}
+
+/* Audio demo v3.3: compact overlay in both modes, independent from chat. */
+.audio-panel{position:fixed;z-index:32;top:107px;right:clamp(15px,3vw,48px);width:190px;padding:10px;display:grid;grid-template-columns:1fr 50px;column-gap:9px;row-gap:6px;align-items:center;background:#0d1919dc;border:1px solid #82b4a54d;border-radius:6px;color:#b6d4ca;backdrop-filter:blur(12px);font:9px 'DM Mono',monospace;letter-spacing:.055em}
+#audio-toggle{grid-column:1/3;border:1px solid #659b8d70;border-radius:3px;padding:9px 6px;background:#19352f;color:#d3f0e3;cursor:pointer;font:10px 'DM Mono',monospace;letter-spacing:.07em}
+#audio-toggle[aria-pressed="true"]{background:#255247;border-color:#8cd5bd}
+.audio-panel label{display:flex;justify-content:space-between;gap:6px;white-space:nowrap}
+.audio-panel input{width:100%;accent-color:#81c9ad;cursor:pointer}
+.audio-caption{grid-column:1/3;color:#8bb6a8;font-size:8px}
+body.interface-hidden #audio-panel{opacity:0;visibility:hidden;pointer-events:none}
+@media(max-width:760px){.audio-panel{right:10px;top:91px;width:155px;padding:7px}.audio-panel label{font-size:8px}}
+
+/* Developer-only conversation-memory toggle; never shown in Experiment Mode */
+.chat-memory-setting{display:flex;align-items:flex-start;gap:10px;margin:10px 13px 4px;padding:10px 12px;border:1px solid #6385794a;border-radius:6px;background:#0d201eaa;font:10px 'DM Mono',monospace;letter-spacing:.04em;color:#c8e1d4;cursor:pointer}
+.chat-memory-setting input{accent-color:#78c9ae;width:16px;height:16px;flex:none;margin:0}
+.chat-memory-setting b{color:#dba78c;margin-left:5px}
+.chat-memory-setting small{display:block;margin-top:5px;color:#88aa9b;font-size:9px;letter-spacing:0;line-height:1.4}
+
+/* V3.3.3 — audio-only debugging (developer mode only) */
+.audio-test-panel{width:100%;padding:9px 11px 10px;border-top:1px solid rgba(155,195,193,.17);font:10px/1.5 'DM Mono',monospace;color:#adc8c8}
+.audio-test-switch{display:flex;align-items:center;gap:7px;cursor:pointer;font-size:9px;letter-spacing:.04em}
+.audio-test-switch input{accent-color:#84cabb}
+.audio-test-row{display:flex;justify-content:space-between;margin:7px 0 1px}
+.audio-test-panel input[type="range"]{width:100%;accent-color:#b96c91}
+.audio-test-panel small{display:block;color:#829a9b;font-size:9px;margin-top:3px}
+body[data-mode="experiment"] .audio-test-panel{display:none!important}
